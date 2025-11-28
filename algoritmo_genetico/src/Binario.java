@@ -1,94 +1,166 @@
+/**
+ * Representa um indivíduo binário no algoritmo genético.
+ * 
+ * <p>Cada indivíduo possui um cromossomo binário de tamanho fixo e implementa
+ * operações genéticas como crossover e mutação. O fitness é calculado como
+ * o quadrado do valor decimal representado pelo cromossomo binário.</p>
+ * 
+ * <p>Exemplo: cromossomo [1,1,1,1,1] representa o valor 31, com fitness 961.</p>
+ *
+ * @author Luís Ferreira
+ * @version 1.0
+ * @since 2025
+ */
 
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
-import java.util.Vector;
 
 public class Binario implements Individuo {
 
-    private final Random r = new Random();
-    private static final int MAX_DIGIT = 5;
-    private static final double TAXA_MUTACAO = 0.1;
+    /** Gerador de números aleatórios para operações genéticas */
+    private final Random random = new Random();
 
-    private Vector<Integer> vBin;
-    private int value;
+    /** Lista representando o cromossomo binário */
+    private List<Integer> cromossomos;
 
+    /** Valor decimal do cromossomo binário */
+    private int valor;
+    
+    /** Cache do valor de fitness calculado */
+    private int fitnessCached;
+
+    /** Flag indicando se o valor decimal foi calculado */
+    private boolean valorCalculado = false;
+    
+    /** Flag indicando se o fitness foi calculado */
+    private boolean fitnessCalculado = false;
+
+    /**
+     * Construtor padrão que cria um indivíduo com cromossomo aleatório.
+     */
     public Binario() {
-        vBin = new Vector<>();
+        cromossomos = new ArrayList<>(AlgoritmoGeneticoConfig.TAMANHO_CROMOSSOMO);
         gerarRandom();
+    }
+
+    /**
+     * Construtor que cria um indivíduo com cromossomo específico.
+     * 
+     * @param cromossomos lista de inteiros (0 ou 1) representando o cromossomo
+     */
+    public Binario(List<Integer> cromossomos) {
+        this.cromossomos = new ArrayList<>(cromossomos);
+        this.valorCalculado = false;
     }
 
     @Override
     public int fitness() {
-        return value*value;
+       if (!valorCalculado) {
+           calcularValor();
+       }
+        if (!fitnessCalculado) {
+            fitnessCached = valor * valor;
+            fitnessCalculado = true;
+        }
+       return fitnessCached;
     }
 
     @Override
     public void gerarRandom() {
-        vBin.clear();
-        for (int i = 0; i < MAX_DIGIT; i++) {
-            vBin.add(r.nextInt(2));
+        fitnessCalculado = false;
+        cromossomos.clear();
+        for (int i = 0; i < AlgoritmoGeneticoConfig.TAMANHO_CROMOSSOMO; i++) {
+            cromossomos.add(random.nextInt(2));
         }
-       value = binToInt(vBin);
+       valorCalculado = false;
     }
 
-    private int binToInt(Vector<Integer> vBin) {
-        int potencia = 0;
-        int valor = 0;
-        for (int i = MAX_DIGIT-1; i >= 0; i--) {
-            if (vBin.get(i) == 1) {
-                valor += (int) Math.pow(2, potencia);
+    /**
+     * Calcula o valor decimal do cromossomo binário e armazena em cache.
+     */
+    private void calcularValor() {
+        valor = 0;
+        for (int i = 0; i < cromossomos.size(); i++) {
+            if (cromossomos.get(i) == 1) {
+                valor |= (1 << (cromossomos.size() - 1 - i));
             }
-            potencia++;
         }
-        return valor;
+        valorCalculado = true;
     }
 
     @Override
     public Individuo crossover(Individuo outro) {
-        Binario novoBin = new Binario();
-        novoBin.vBin.clear();
-
-        int corte = r.nextInt(MAX_DIGIT);
-
-        for (int i = 0; i < MAX_DIGIT; i++) {
-            if (i < corte) {
-                novoBin.vBin.add(((Binario) outro).vBin.get(i));
-            }
-            else {
-                novoBin.vBin.add(this.vBin.get(i));
-            }
+        if (!(outro instanceof Binario outroBinario)) {
+            throw new IllegalArgumentException("Crossover deve ser entre indivíduos do mesmo tipo");
         }
 
-        novoBin.value = novoBin.binToInt(novoBin.vBin);
-        return novoBin;
+        List<Integer> novoCromossomo = new ArrayList<>(AlgoritmoGeneticoConfig.TAMANHO_CROMOSSOMO);
+        int pontoCorte = random.nextInt(AlgoritmoGeneticoConfig.TAMANHO_CROMOSSOMO);
+
+        for (int i = 0; i < AlgoritmoGeneticoConfig.TAMANHO_CROMOSSOMO; i++) {
+            if (i < pontoCorte) {
+                novoCromossomo.add(outroBinario.cromossomos.get(i));
+            }
+            else {
+                novoCromossomo.add(this.cromossomos.get(i));
+            }
+        }
+        return new Binario(novoCromossomo);
     }
 
     @Override
     public void mutate() {
-        for (int i = 0; i < MAX_DIGIT; i++) {
-            if (r.nextDouble() < TAXA_MUTACAO) {
-                vBin.set(i, vBin.get(i) == 0 ? 1 : 0);
+        fitnessCalculado = false;
+        for (int i = 0; i < cromossomos.size(); i++) {
+            if (random.nextDouble() < AlgoritmoGeneticoConfig.TAXA_MUTACAO) {
+                cromossomos.set(i, cromossomos.get(i) == 0 ? 1 : 0);
+                valorCalculado = false;
             }
         }
-        value = binToInt(vBin);
     }
 
     @Override
     public Individuo clone() {
-        Binario copia = new Binario();
-        copia.vBin = new Vector<>(this.vBin);
-        copia.value = this.value;
+        Binario copia = new Binario(this.cromossomos);
+        copia.valor = this.valor;
+        copia.valorCalculado = this.valorCalculado;
+        copia.fitnessCalculado = this.fitnessCalculado;
+        copia.fitnessCached = this.fitnessCached;
         return copia;
     }
 
-    public String getStringBinaria() {
-        StringBuilder strBin = new StringBuilder();
-        for (Integer i : vBin) {
-            strBin.append(i);
-        }
+    /**
+     * Retorna a representação binária do cromossomo como string.
+     * 
+     * @return string contendo a sequência de 0s e 1s
+     */
+    public String getRepresentacaoBinaria() {
+        StringBuilder strBin = new StringBuilder(cromossomos.size());
+        cromossomos.forEach(strBin::append);
         return strBin.toString();
     }
 
-    public int getValue() {
-        return value;
+    /**
+     * Retorna o valor decimal representado pelo cromossomo binário.
+     * 
+     * @return valor decimal do cromossomo
+     */
+    public int getValor() {
+        if (!valorCalculado) {
+            calcularValor();
+        }
+        return valor;
+    }
+
+    /**
+     * Retorna uma representação textual completa do indivíduo.
+     * 
+     * @return string formatada com representação binária, valor decimal e fitness
+     */
+    public String toString() {
+        return String.format("Binário: %s | Valor: %d | Fitness: %d",
+                            getRepresentacaoBinaria(), getValor(), fitness());
     }
 }
