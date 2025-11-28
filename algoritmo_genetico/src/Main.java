@@ -1,21 +1,36 @@
-import java.util.Vector;
+import java.util.List;
 
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
+
 public class Main {
     public static void main(String[] args) {
-        Populacao p = new Populacao(10);
-        p.initialize();
-        p.getPopulacao();
-        System.out.println("----------------");
-        Vector<Binario> v = p.evaluateAndSelect();
+        Populacao<Binario> p = new Populacao<>(10);
+        p.initialize(Binario::new);
 
-        int count = 0;
+        int geracao = 0;
+        int maxGeracao = 100;
+        int targetFitness = 961;
+
+        System.out.println("Geração inicial: ");
+        p.evaluate();
+        p.printPopulacao();
+
         do {
-            p.recombinar(v);
-            p.getPopulacao();
-            v = p.evaluateAndSelect();
-            count++;
-        }while (count != 10);
+            geracao++;
+            List<Binario> l = p.select(5);
+            p.recombine(l);
+            p.evaluate();
+
+            System.out.println("Geração " + geracao + ":");
+            p.printPopulacao();
+
+            Binario melhor = p.getMelhor();
+            if (melhor.fitness() >= targetFitness) {
+                System.out.println("Solução encontrada na geração " + geracao);
+                break;
+            }
+
+
+        }while(geracao < maxGeracao);
+
     }
 }
