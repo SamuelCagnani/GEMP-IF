@@ -1,13 +1,20 @@
-import java.util.*;
+package AlgoritmoGenetico;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
 import java.util.function.Supplier;
+
+import Enums.MutationType;
+import Intefaces.Individuo;
 
 /**
  * Classe genérica para representar uma população em algoritmos genéticos.
- * 
+ *
  * <p>Esta classe encapsula uma coleção de indivíduos e implementa as operações
  * fundamentais de um algoritmo genético: inicialização, avaliação, seleção,
  * recombinação e cálculo de estatísticas.</p>
- * 
+ *
  * @param <T> tipo do indivíduo que deve implementar a interface Individuo
  * @author Luís Ferreira
  * @version 1.0
@@ -17,7 +24,7 @@ public class Populacao<T extends Individuo> {
 
     /** Lista contendo todos os indivíduos da população */
     private List<T> populacao;
-    
+
     /** Tamanho fixo da população */
     private int tamanho;
 
@@ -26,7 +33,7 @@ public class Populacao<T extends Individuo> {
 
     /**
      * Construtor que define o tamanho da população.
-     * 
+     *
      * @param tamanho número de indivíduos na população
      */
     public Populacao(int tamanho) {
@@ -36,7 +43,7 @@ public class Populacao<T extends Individuo> {
 
     /**
      * Inicializa a população com indivíduos criados pela factory fornecida.
-     * 
+     *
      * @param factory função que cria novos indivíduos
      */
     public void initialize(Supplier<T> factory) {
@@ -49,12 +56,12 @@ public class Populacao<T extends Individuo> {
      * Avalia todos os indivíduos e ordena a população por fitness (decrescente).
      */
     public void evaluate() {
-        populacao.sort((a,b) -> Integer.compare(b.fitness(), a.fitness()));
+        populacao.sort((a,b) -> Double.compare(b.fitness(), a.fitness()));
     }
 
     /**
      * Seleciona os melhores indivíduos da população.
-     * 
+     *
      * @param quantidade número de indivíduos a serem selecionados
      * @return lista com os melhores indivíduos
      */
@@ -64,10 +71,10 @@ public class Populacao<T extends Individuo> {
 
     /**
      * Gera uma nova população através de recombinação e mutação.
-     * 
+     *
      * <p>Mantém os melhores indivíduos (elitismo) e preenche o restante
      * da população com filhos gerados por crossover e mutação.</p>
-     * 
+     *
      * @param list lista de indivíduos selecionados para reprodução
      */
     public void recombine(List<T> list) {
@@ -78,9 +85,8 @@ public class Populacao<T extends Individuo> {
             T pai1 = list.get(r.nextInt(list.size()));
             T pai2 = list.get(r.nextInt(list.size()));
 
-            @SuppressWarnings("unchecked")
             T filho = (T) pai1.crossover(pai2);
-            filho.mutate();
+            filho.mutate(MutationType.SWAP);
             novaPopulacao.add(filho);
         }
         populacao = novaPopulacao;
@@ -88,11 +94,23 @@ public class Populacao<T extends Individuo> {
 
     /**
      * Retorna o melhor indivíduo da população.
-     * 
+     * Se todos são inválidos, gera um novo aleatório.
+     *
      * @return indivíduo com maior fitness
      */
     public T getMelhor() {
-        return populacao.getFirst();
+        T melhor = populacao.getFirst();
+        // Se o melhor tem fitness muito baixo (caminho inválido), gerar um novo
+        if (melhor.fitness() < 0.001) {
+            // Tentar encontrar um válido na população
+            for (T individuo : populacao) {
+                if (individuo.fitness() > 0.001) {
+                    return individuo;
+                }
+            }
+            // Se não encontrou nenhum válido, o primeiro já serve (será corrigido no getDistanciaTotal)
+        }
+        return melhor;
     }
 
     /**
@@ -104,33 +122,21 @@ public class Populacao<T extends Individuo> {
        }
     }
 
-    /**
-     * Calcula estatísticas da população atual.
-     * 
-     * @param geracao número da geração atual
-     * @return objeto com estatísticas da geração
-     */
     public EstatisticaGeracao calcularEstatisticas(int geracao) {
-        int melhor = populacao.getFirst().fitness();
-        int pior = populacao.getLast().fitness();
-        double media = populacao.stream().mapToInt(Individuo::fitness).average().orElse(0);
+        double melhor = populacao.getFirst().fitness();
+        double pior = populacao.getLast().fitness();
+        double media = populacao.stream().mapToDouble(Individuo::fitness).average().orElse(0);
 
         return new EstatisticaGeracao(geracao, melhor, pior, media);
     }
 
-    /**
-     * Verifica se a população convergiu (sem melhoria por várias gerações).
-     * 
-     * @param historico lista com estatísticas das gerações anteriores
-     * @param geracoesSemMelhora número de gerações sem melhoria para considerar convergência
-     * @return true se a população convergiu, false caso contrário
-     */
     public boolean convergiu(List<EstatisticaGeracao> historico, int geracoesSemMelhora) {
         if (historico.size() < geracoesSemMelhora) return false;
 
-        int melhorAtual = historico.getLast().getMelhorFitness();
-        int melhorAnterior = historico.get(historico.size() - geracoesSemMelhora).getMelhorFitness();
+        double melhorAtual = historico.getLast().getMelhorFitness();
+        double melhorAnterior = historico.get(historico.size() - geracoesSemMelhora).getMelhorFitness();
 
         return melhorAnterior == melhorAtual;
     }
+
 }

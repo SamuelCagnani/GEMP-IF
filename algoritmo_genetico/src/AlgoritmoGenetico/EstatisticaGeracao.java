@@ -1,3 +1,5 @@
+package AlgoritmoGenetico;
+
 /**
  * Classe para armazenar estatísticas de uma geração do algoritmo genético.
  * 
@@ -14,10 +16,10 @@ public class EstatisticaGeracao {
     private int geracao;
     
     /** Melhor fitness encontrado na geração */
-    private int melhorFitness;
+    private double melhorFitness;
     
     /** Pior fitness encontrado na geração */
-    private int piorFitness;
+    private double piorFitness;
     
     /** Fitness médio da população na geração */
     private double mediaFitness;
@@ -33,7 +35,7 @@ public class EstatisticaGeracao {
      * @param pior pior fitness da geração
      * @param media fitness médio da geração
      */
-    public EstatisticaGeracao(int geracao, int melhor, int pior, double media) {
+    public EstatisticaGeracao(int geracao, double melhor, double pior, double media) {
         this.geracao = geracao;
         this.melhorFitness = melhor;
         this.piorFitness = pior;
@@ -63,7 +65,7 @@ public class EstatisticaGeracao {
      * 
      * @return melhor fitness
      */
-    public int getMelhorFitness() {
+    public double getMelhorFitness() {
         return melhorFitness;
     }
 
@@ -81,7 +83,7 @@ public class EstatisticaGeracao {
      * 
      * @return pior fitness
      */
-    public int getPiorFitness() {
+    public double getPiorFitness() {
         return piorFitness;
     }
 

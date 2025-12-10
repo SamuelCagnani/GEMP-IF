@@ -1,3 +1,7 @@
+package Intefaces;
+
+import Enums.MutationType;
+
 /**
  * Interface de abstração para indivíduos de uma população em algoritmos genéticos.
  * 
@@ -18,7 +22,7 @@ public interface Individuo {
      *
      * @return valor inteiro representando a qualidade da solução
      */
-    int fitness();
+    double fitness();
 
     /**
      * Gera valores aleatórios para os genes deste indivíduo.
@@ -42,10 +46,13 @@ public interface Individuo {
     /**
      * Aplica mutação nos genes deste indivíduo.
      * 
-     * <p>A mutação introduz pequenas variações aleatórias nos genes,
-     * ajudando a manter diversidade genética na população.</p>
+     * <p> A mutação introduz uma mudança nos genes do indivíduo de forma
+     * aleatória, ou seja, nem sempre aproxima o indivíduo da melhor reposta
+     * </p>
+     *
+     * @param mType Enumerado de decisão para qual tipo de mutação aplicar
      */
-    void mutate();
+    void mutate(MutationType mType);
 
     /**
      * Cria uma cópia exata deste indivíduo.
@@ -53,4 +60,6 @@ public interface Individuo {
      * @return clone do indivíduo atual
      */
     Individuo clone();
+
+    String toString();
 }
